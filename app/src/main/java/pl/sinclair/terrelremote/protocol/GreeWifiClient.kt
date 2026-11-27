@@ -53,7 +53,6 @@ class GreeWifiClient(private val context: Context) {
                         getLocalBroadcastAddresses().forEach { targets.add(it) }
                     }
 
-                    // Send twice to reduce UDP packet loss on Wi-Fi
                     repeat(2) {
                         for (addr in targets) {
                             runCatching {

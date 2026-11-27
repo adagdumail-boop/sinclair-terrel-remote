@@ -22,13 +22,19 @@ enum class AcMode(val greeCode: Int, val labelPl: String, val shortLabel: String
     }
 }
 
-enum class FanSpeed(val greeCode: Int, val irCode: Int, val labelPl: String, val bars: Int) {
-    AUTO(0, 0, "Auto", 0),
-    LOW(1, 1, "Bieg 1", 1),
-    MED_LOW(2, 1, "Bieg 2", 2),
-    MEDIUM(3, 2, "Bieg 3", 3),
-    MED_HIGH(4, 2, "Bieg 4", 4),
-    HIGH(5, 3, "Bieg 5", 5);
+enum class FanSpeed(
+    val greeCode: Int,
+    val irCode: Int,
+    val labelPl: String,
+    val subtitlePl: String,
+    val bars: Int
+) {
+    AUTO(0, 0, "Auto", "Automatyczny dobór", 0),
+    LOW(1, 1, "Bieg 1", "Bardzo delikatny", 1),
+    MED_LOW(2, 1, "Bieg 2", "Niski", 2),
+    MEDIUM(3, 2, "Bieg 3", "Średni", 3),
+    MED_HIGH(4, 2, "Bieg 4", "Średnio-wysoki", 4),
+    HIGH(5, 3, "Bieg 5", "Maksymalny", 5);
 
     fun next(): FanSpeed {
         val all = entries
@@ -40,43 +46,69 @@ enum class FanSpeed(val greeCode: Int, val irCode: Int, val labelPl: String, val
     }
 }
 
-enum class VerticalSwing(val greeCode: Int, val labelPl: String, val shortLabel: String) {
-    OFF(0, "Wyłączona", "WYŁ"),
-    FULL(1, "Pełny ruch", "AUTO"),
-    POS_1(2, "Pozycja 1 (Góra)", "POZ 1"),
-    POS_2(3, "Pozycja 2", "POZ 2"),
-    POS_3(4, "Pozycja 3 (Środek)", "POZ 3"),
-    POS_4(5, "Pozycja 4", "POZ 4"),
-    POS_5(6, "Pozycja 5 (Dół)", "POZ 5");
-
-    fun next(): VerticalSwing {
-        val all = entries
-        return all[(ordinal + 1) % all.size]
-    }
+enum class VerticalSwing(
+    val greeCode: Int,
+    val labelPl: String,
+    val subtitlePl: String,
+    val shortLabel: String,
+    val isSweep: Boolean
+) {
+    OFF(0, "Wyłączona", "Zatrzymana żaluzja", "WYŁ", false),
+    FULL(1, "Pełny zakres", "Ruch góra–dół (1–5)", "PEŁNY", true),
+    POS_1(2, "Pozycja 1", "Kąt najwyższy (góra)", "POZ 1", false),
+    POS_2(3, "Pozycja 2", "Kąt górno-środkowy", "POZ 2", false),
+    POS_3(4, "Pozycja 3", "Kąt środkowy", "POZ 3", false),
+    POS_4(5, "Pozycja 4", "Kąt dolno-środkowy", "POZ 4", false),
+    POS_5(6, "Pozycja 5", "Kąt najniższy (dół)", "POZ 5", false),
+    SWING_TOP(11, "Zakres górny", "Wahanie poz. 1–3", "GÓRA", true),
+    SWING_MID(9, "Zakres środkowy", "Wahanie poz. 2–4", "ŚRODEK", true),
+    SWING_BOTTOM(7, "Zakres dolny", "Wahanie poz. 3–5", "DÓŁ", true);
 
     companion object {
-        fun fromGreeCode(code: Int): VerticalSwing =
-            entries.firstOrNull { it.greeCode == code } ?: if (code > 6) FULL else OFF
+        fun fromGreeCode(code: Int): VerticalSwing = when (code) {
+            0 -> OFF
+            1 -> FULL
+            2 -> POS_1
+            3 -> POS_2
+            4 -> POS_3
+            5 -> POS_4
+            6 -> POS_5
+            7 -> SWING_BOTTOM
+            8, 9 -> SWING_MID
+            10, 11 -> SWING_TOP
+            else -> FULL
+        }
     }
 }
 
-enum class HorizontalSwing(val greeCode: Int, val labelPl: String, val shortLabel: String) {
-    OFF(0, "Wyłączona", "WYŁ"),
-    FULL(1, "Pełny ruch", "AUTO"),
-    LEFT(2, "Skrajnie lewo", "LEWO"),
-    MID_LEFT(3, "Lekko w lewo", "ŚR-L"),
-    CENTER(4, "Środek", "ŚRODEK"),
-    MID_RIGHT(5, "Lekko w prawo", "ŚR-P"),
-    RIGHT(6, "Skrajnie prawo", "PRAWO");
-
-    fun next(): HorizontalSwing {
-        val all = entries
-        return all[(ordinal + 1) % all.size]
-    }
+enum class HorizontalSwing(
+    val greeCode: Int,
+    val labelPl: String,
+    val subtitlePl: String,
+    val shortLabel: String,
+    val isSweep: Boolean
+) {
+    OFF(0, "Wyłączona", "Zatrzymane skrzydełka", "WYŁ", false),
+    FULL(1, "Pełny zakres", "Ruch lewo–prawo", "PEŁNY", true),
+    LEFT(2, "Skrajnie lewo", "Kąt maksymalnie w lewo", "LEWO", false),
+    MID_LEFT(3, "Lekko w lewo", "Kąt pośredni lewy", "ŚR-L", false),
+    CENTER(4, "Środek", "Nawiew prosto", "ŚRODEK", false),
+    MID_RIGHT(5, "Lekko w prawo", "Kąt pośredni prawy", "ŚR-P", false),
+    RIGHT(6, "Skrajnie prawo", "Kąt maksymalnie w prawo", "PRAWO", false),
+    WIDE(12, "Szeroki (na boki)", "Rozproszenie na boki", "NA BOKI", true);
 
     companion object {
-        fun fromGreeCode(code: Int): HorizontalSwing =
-            entries.firstOrNull { it.greeCode == code } ?: if (code > 6) FULL else OFF
+        fun fromGreeCode(code: Int): HorizontalSwing = when (code) {
+            0 -> OFF
+            1 -> FULL
+            2 -> LEFT
+            3 -> MID_LEFT
+            4 -> CENTER
+            5 -> MID_RIGHT
+            6 -> RIGHT
+            12 -> WIDE
+            else -> if (code > 0) FULL else OFF
+        }
     }
 }
 

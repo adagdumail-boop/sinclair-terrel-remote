@@ -12,14 +12,18 @@ import pl.sinclair.terrelremote.data.RemotePreferences
 import pl.sinclair.terrelremote.model.AcMode
 import pl.sinclair.terrelremote.model.AcState
 import pl.sinclair.terrelremote.model.DiscoveredAcDevice
+import pl.sinclair.terrelremote.model.FanSpeed
+import pl.sinclair.terrelremote.model.HorizontalSwing
 import pl.sinclair.terrelremote.model.SavedAcDevice
 import pl.sinclair.terrelremote.model.TransportMode
+import pl.sinclair.terrelremote.model.VerticalSwing
 import pl.sinclair.terrelremote.protocol.GreeIrTransmitter
 import pl.sinclair.terrelremote.protocol.GreeWifiClient
 
 data class RemoteUiState(
     val acState: AcState = AcState(),
     val transportMode: TransportMode = TransportMode.WIFI,
+    val isDarkMode: Boolean = false,
     val hasIrBlaster: Boolean = false,
     val savedDevice: SavedAcDevice? = null,
     val discoveredDevices: List<DiscoveredAcDevice> = emptyList(),
@@ -39,6 +43,7 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
     private val _uiState = MutableStateFlow(
         RemoteUiState(
             transportMode = prefs.loadTransportMode(),
+            isDarkMode = prefs.loadDarkMode(),
             hasIrBlaster = irTransmitter.hasIrBlaster(),
             savedDevice = prefs.loadDevice(),
             statusMessage = when {
@@ -57,6 +62,12 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
         if (_uiState.value.transportMode == TransportMode.WIFI && _uiState.value.savedDevice != null) {
             syncWifiStatus(silent = false)
         }
+    }
+
+    fun toggleDarkMode() {
+        val next = !_uiState.value.isDarkMode
+        prefs.saveDarkMode(next)
+        _uiState.update { it.copy(isDarkMode = next) }
     }
 
     fun setTransportMode(mode: TransportMode) {
@@ -238,21 +249,7 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
 
     fun cycleMode() {
         val nextMode = _uiState.value.acState.mode.next()
-        applyStateChange(
-            transform = {
-                it.copy(
-                    power = true,
-                    mode = nextMode,
-                    heating8C = if (nextMode != AcMode.HEAT) false else it.heating8C
-                )
-            },
-            wifiParams = buildMap {
-                put("Pow", 1)
-                put("Mod", nextMode.greeCode)
-                if (nextMode != AcMode.HEAT) put("StHt", 0)
-            },
-            actionLabel = "Tryb: ${nextMode.labelPl}"
-        )
+        selectMode(nextMode)
     }
 
     fun selectMode(mode: AcMode) {
@@ -283,12 +280,11 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
         )
     }
 
-    fun cycleFanSpeed() {
-        val nextFan = _uiState.value.acState.fanSpeed.next()
+    fun selectFanSpeed(speed: FanSpeed) {
         applyStateChange(
-            transform = { it.copy(power = true, fanSpeed = nextFan, turbo = false, quiet = false) },
-            wifiParams = mapOf("Pow" to 1, "WdSpd" to nextFan.greeCode, "Tur" to 0, "Quiet" to 0),
-            actionLabel = "Wentylator: ${nextFan.labelPl}"
+            transform = { it.copy(power = true, fanSpeed = speed, turbo = false, quiet = false) },
+            wifiParams = mapOf("Pow" to 1, "WdSpd" to speed.greeCode, "Tur" to 0, "Quiet" to 0),
+            actionLabel = "Wentylator: ${speed.labelPl}"
         )
     }
 
@@ -318,21 +314,19 @@ class RemoteViewModel(application: Application) : AndroidViewModel(application) 
         )
     }
 
-    fun cycleVerticalSwing() {
-        val next = _uiState.value.acState.verticalSwing.next()
+    fun selectVerticalSwing(swing: VerticalSwing) {
         applyStateChange(
-            transform = { it.copy(verticalSwing = next) },
-            wifiParams = mapOf("SwUpDn" to next.greeCode),
-            actionLabel = "Żaluzja pionowa: ${next.labelPl}"
+            transform = { it.copy(verticalSwing = swing) },
+            wifiParams = mapOf("SwUpDn" to swing.greeCode),
+            actionLabel = "Żaluzja pionowa: ${swing.labelPl}"
         )
     }
 
-    fun cycleHorizontalSwing() {
-        val next = _uiState.value.acState.horizontalSwing.next()
+    fun selectHorizontalSwing(swing: HorizontalSwing) {
         applyStateChange(
-            transform = { it.copy(horizontalSwing = next) },
-            wifiParams = mapOf("SwingLfRig" to next.greeCode),
-            actionLabel = "Żaluzja pozioma: ${next.labelPl}"
+            transform = { it.copy(horizontalSwing = swing) },
+            wifiParams = mapOf("SwingLfRig" to swing.greeCode),
+            actionLabel = "Żaluzja pozioma: ${swing.labelPl}"
         )
     }
 

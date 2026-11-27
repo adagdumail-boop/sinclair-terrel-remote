@@ -45,4 +45,10 @@ class RemotePreferences(context: Context) {
         return runCatching { TransportMode.valueOf(raw ?: TransportMode.WIFI.name) }
             .getOrDefault(TransportMode.WIFI)
     }
+
+    fun saveDarkMode(enabled: Boolean) {
+        prefs.edit().putBoolean("dark_mode", enabled).apply()
+    }
+
+    fun loadDarkMode(): Boolean = prefs.getBoolean("dark_mode", false)
 }
